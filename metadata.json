@@ -1,0 +1,6 @@
+{
+  "name": "RAB Builder",
+  "description": "Aplikasi penyusun Rencana Anggaran Biaya (RAB) konstruksi berbasis standar AHSP dengan pencarian cerdas dan kalkulasi otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
