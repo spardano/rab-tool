@@ -1,5 +1,10 @@
 export type WorkItemStatus = 'draft' | 'filled';
 
+export interface ItemGroup {
+  id: string;
+  nama: string;
+}
+
 export interface WorkItem {
   id: string;
   status: WorkItemStatus;
@@ -10,11 +15,19 @@ export interface WorkItem {
   volume: number | null;
   hargaSatuan: number | null;
   manual: boolean;
+  groupId?: string;
+  customComponentPrices?: Record<string, number>;
+  volumeCalculation?: {
+    moduleId: string;
+    inputs: Record<string, any>;
+    formulaText: string;
+  };
 }
 
 export interface Category {
   id: string;
   nama: string;
+  groups?: ItemGroup[];
   items: WorkItem[];
 }
 

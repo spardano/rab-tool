@@ -1,22 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { Chip } from '@/shared/components/ui/Chip';
+import { GripVertical } from 'lucide-react';
 import { InlineConfirm } from '@/shared/components/ui/InlineConfirm';
 import { decimalId, parseDecimalId, rupiah } from '@/shared/lib/format';
-import { AhspItemDetail } from '@/features/ahsp-search';
 import { WorkItem, itemTotal, useProjectsStore } from '@/features/projects';
-import { ComponentBreakdown } from './ComponentBreakdown';
+import { useWorkspaceUi } from '../hooks/useWorkspaceUi';
 
 export interface ItemRowProps {
   projectId: string;
   categoryId: string;
   item: WorkItem;
   itemIndex: number;
+  displayNumber?: string;
+  isGrouped?: boolean;
+  isSelectionMode?: boolean;
+  isSelectedForGroup?: boolean;
+  onToggleSelectForGroup?: () => void;
+  dragIndex?: number;
+  onDragStartItem?: (e: React.DragEvent, index: number) => void;
+  onDragOverItem?: (e: React.DragEvent, index: number) => void;
+  onDropItem?: (e: React.DragEvent, index: number) => void;
+  isDragOver?: boolean;
   autoFocusVolume?: boolean;
-  onFetchDetail: (ahspId: string) => Promise<AhspItemDetail | null>;
-  getCachedDetail: (ahspId: string) => AhspItemDetail | undefined;
-  isLoadingDetail?: boolean;
-  detailError?: string | null;
 }
 
 export const ItemRow: React.FC<ItemRowProps> = ({
@@ -24,17 +28,24 @@ export const ItemRow: React.FC<ItemRowProps> = ({
   categoryId,
   item,
   itemIndex,
+  displayNumber,
+  isGrouped = false,
+  isSelectionMode = false,
+  isSelectedForGroup = false,
+  onToggleSelectForGroup,
+  dragIndex,
+  onDragStartItem,
+  onDragOverItem,
+  onDropItem,
+  isDragOver = false,
   autoFocusVolume = false,
-  onFetchDetail,
-  getCachedDetail,
-  isLoadingDetail = false,
-  detailError = null,
 }) => {
   const updateItem = useProjectsStore((s) => s.updateItem);
   const deleteItem = useProjectsStore((s) => s.deleteItem);
+  const { selectedItemId, selectItem } = useWorkspaceUi();
+  const isSelected = selectedItemId === item.id;
 
   const volumeInputRef = useRef<HTMLInputElement>(null);
-  const [showDetail, setShowDetail] = useState(false);
 
   // Local text input states for smooth typing before blur/commit
   const [volumeStr, setVolumeStr] = useState(
@@ -75,57 +86,68 @@ export const ItemRow: React.FC<ItemRowProps> = ({
     }
   };
 
-  const handleToggleDetail = async () => {
-    const next = !showDetail;
-    setShowDetail(next);
-    if (next && item.ahspId) {
-      await onFetchDetail(item.ahspId);
-    }
-  };
-
   const total = itemTotal(item);
-  const detail = item.ahspId ? getCachedDetail(item.ahspId) : undefined;
 
   return (
     <>
-      <tr className="border-b border-[#E2E8F0] hover:bg-slate-50/70 transition-colors">
-        {/* No */}
-        <td className="py-2.5 px-3 text-xs font-semibold text-slate-500 text-center w-12 align-middle">
-          {itemIndex + 1}
-        </td>
-
-        {/* Uraian + Kode AHSP */}
-        <td className="py-2.5 px-3 align-middle">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-slate-900 leading-snug">
-                {item.uraian}
+      <tr
+        draggable={!isSelectionMode}
+        onDragStart={(e) => onDragStartItem?.(e, dragIndex ?? itemIndex)}
+        onDragOver={(e) => onDragOverItem?.(e, dragIndex ?? itemIndex)}
+        onDrop={(e) => onDropItem?.(e, dragIndex ?? itemIndex)}
+        onClick={() => {
+          if (isSelectionMode) {
+            onToggleSelectForGroup?.();
+          } else {
+            selectItem(categoryId, item.id);
+          }
+        }}
+        className={`border-b border-[#E2E8F0] cursor-pointer transition-colors relative group ${
+          isDragOver ? 'border-t-2 border-teal-500 bg-teal-50/60' : ''
+        } ${
+          isSelected
+            ? 'bg-teal-50/70 ring-2 ring-teal-600 ring-inset'
+            : isSelectedForGroup
+            ? 'bg-teal-50/40'
+            : isGrouped
+            ? 'bg-slate-100/70 hover:bg-slate-200/60'
+            : 'bg-white hover:bg-slate-50/70'
+        }`}
+      >
+        {/* No / Grip / Checkbox */}
+        <td className="py-2.5 px-2 text-xs font-semibold text-slate-500 text-center w-14 align-middle select-none">
+          <div className="flex items-center justify-center gap-1">
+            {!isSelectionMode && (
+              <span
+                className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5 rounded"
+                title="Tahan & geser untuk mengubah urutan item"
+              >
+                <GripVertical className="w-3.5 h-3.5" />
               </span>
-              {item.ahspId && (
-                <Chip variant="code" className="text-[11px]">
-                  {item.ahspId}
-                </Chip>
-              )}
-            </div>
-
-            {item.ahspId && (
-              <div>
-                <button
-                  type="button"
-                  onClick={handleToggleDetail}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0E7490] hover:underline"
-                  aria-expanded={showDetail}
-                >
-                  <span>{showDetail ? 'Sembunyikan koefisien' : 'Rincian koefisien'}</span>
-                  {showDetail ? (
-                    <ChevronUp className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
-                  )}
-                </button>
-              </div>
+            )}
+            {isSelectionMode ? (
+              <input
+                type="checkbox"
+                checked={isSelectedForGroup}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  onToggleSelectForGroup?.();
+                }}
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`Pilih item ${item.uraian}`}
+                className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 cursor-pointer"
+              />
+            ) : (
+              <span className="min-w-[1.25rem] text-center font-mono">{displayNumber || itemIndex + 1}</span>
             )}
           </div>
+        </td>
+
+        {/* Uraian */}
+        <td className="py-2.5 px-3 align-middle">
+          <span className="text-sm font-semibold text-slate-900 leading-snug">
+            {item.uraian}
+          </span>
         </td>
 
         {/* Satuan */}
@@ -179,28 +201,20 @@ export const ItemRow: React.FC<ItemRowProps> = ({
         </td>
 
         {/* Action: Delete */}
-        <td className="py-2.5 px-3 text-center w-12 align-middle">
-          <InlineConfirm
-            iconOnly
-            ariaLabel={`Hapus item ${item.uraian}`}
-            promptText="Hapus?"
-            onConfirm={() => deleteItem(projectId, categoryId, item.id)}
-          />
+        <td
+          className="py-2.5 px-3 text-center w-16 align-middle"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-center gap-1">
+            <InlineConfirm
+              iconOnly
+              ariaLabel={`Hapus item ${item.uraian}`}
+              promptText="Hapus?"
+              onConfirm={() => deleteItem(projectId, categoryId, item.id)}
+            />
+          </div>
         </td>
       </tr>
-
-      {/* Expandable Coefficient Breakdown */}
-      {showDetail && (
-        <tr>
-          <td colSpan={7} className="p-0">
-            <ComponentBreakdown
-              detail={detail}
-              isLoading={isLoadingDetail}
-              error={detailError}
-            />
-          </td>
-        </tr>
-      )}
     </>
   );
 };

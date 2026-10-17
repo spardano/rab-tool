@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getIsDemoMode, searchAhsp, subscribeDemoMode } from '../api/ahspGateway';
+import { getIsDemoMode, isAbortError, searchAhsp, subscribeDemoMode } from '../api/ahspGateway';
 import { AhspSearchResponse } from '../api/schemas';
 import { DEBOUNCE_MS, MIN_QUERY_LENGTH, RESULT_LIMIT } from '../constants';
 import { SearchStatus, UseAhspSearchResult } from '../types';
@@ -53,7 +53,7 @@ export function useAhspSearch(initialQuery = ''): UseAhspSearchResult {
         setStatus('success');
       }
     } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      if (isAbortError(err, controller.signal)) {
         // Request cancelled intentionally
         return;
       }

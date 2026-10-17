@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { MIN_QUERY_LENGTH } from '@/features/ahsp-search';
 
+export type SidebarMode = 'idle' | 'search' | 'detail';
+
 export interface WorkspaceUiContextValue {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
@@ -19,17 +21,35 @@ export interface WorkspaceUiContextValue {
 
   focusVolumeTrigger: number;
   triggerFocusVolume: () => void;
+
+  // Selected item detail state
+  selectedCategoryId: string | null;
+  selectedItemId: string | null;
+  selectItem: (categoryId: string, itemId: string) => void;
+  clearSelectedItem: () => void;
+
+  // Volume calculator modal state
+  isVolumeCalculatorOpen: boolean;
+  openVolumeCalculator: () => void;
+  closeVolumeCalculator: () => void;
+
+  // Current active mode
+  sidebarMode: SidebarMode;
 }
 
 const WorkspaceUiContext = createContext<WorkspaceUiContextValue | undefined>(undefined);
 
 export const WorkspaceUiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [activeQuery, setActiveQuery] = useState('');
   const [selectedCandidateIndex, setSelectedCandidateIndex] = useState(0);
   const [focusVolumeTrigger, setFocusVolumeTrigger] = useState(0);
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [isVolumeCalculatorOpen, setIsVolumeCalculatorOpen] = useState(false);
 
   // User manual close tracking
   const userClosedManuallyRef = useRef(false);
@@ -66,6 +86,11 @@ export const WorkspaceUiProvider: React.FC<{ children: React.ReactNode }> = ({ c
       userClosedManuallyRef.current = false;
       prevQueryLengthRef.current = initialQuery.length;
 
+      if (draftId) {
+        setSelectedCategoryId(null);
+        setSelectedItemId(null);
+      }
+
       if (initialQuery.length >= MIN_QUERY_LENGTH) {
         setIsSidebarOpen(true);
       }
@@ -78,21 +103,49 @@ export const WorkspaceUiProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const currLen = query.trim().length;
     const prevLen = prevQueryLengthRef.current;
 
-    // Crossing threshold: below 5 -> 5 or more
+    // Crossing threshold: below MIN_QUERY_LENGTH -> MIN_QUERY_LENGTH or more
     if (prevLen < MIN_QUERY_LENGTH && currLen >= MIN_QUERY_LENGTH) {
       setIsSidebarOpen(true);
       userClosedManuallyRef.current = false;
     } else if (currLen < MIN_QUERY_LENGTH && !userClosedManuallyRef.current) {
-      // Below 5, keep closed if not forced
-      setIsSidebarOpen(false);
+      // Below min, keep open on desktop or keep state
     }
 
     prevQueryLengthRef.current = currLen;
   }, []);
 
+  const selectItem = useCallback((categoryId: string, itemId: string) => {
+    setSelectedCategoryId(categoryId);
+    setSelectedItemId(itemId);
+    setActiveDraftId(null);
+    setActiveQuery('');
+    setIsSidebarOpen(true);
+    userClosedManuallyRef.current = false;
+  }, []);
+
+  const clearSelectedItem = useCallback(() => {
+    setSelectedCategoryId(null);
+    setSelectedItemId(null);
+  }, []);
+
+  const openVolumeCalculator = useCallback(() => {
+    setIsVolumeCalculatorOpen(true);
+  }, []);
+
+  const closeVolumeCalculator = useCallback(() => {
+    setIsVolumeCalculatorOpen(false);
+  }, []);
+
   const triggerFocusVolume = useCallback(() => {
     setFocusVolumeTrigger((prev) => prev + 1);
   }, []);
+
+  let sidebarMode: SidebarMode = 'idle';
+  if (activeDraftId && activeQuery.trim().length >= MIN_QUERY_LENGTH) {
+    sidebarMode = 'search';
+  } else if (selectedItemId && selectedCategoryId) {
+    sidebarMode = 'detail';
+  }
 
   return (
     <WorkspaceUiContext.Provider
@@ -111,6 +164,14 @@ export const WorkspaceUiProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setSelectedCandidateIndex,
         focusVolumeTrigger,
         triggerFocusVolume,
+        selectedCategoryId,
+        selectedItemId,
+        selectItem,
+        clearSelectedItem,
+        isVolumeCalculatorOpen,
+        openVolumeCalculator,
+        closeVolumeCalculator,
+        sidebarMode,
       }}
     >
       {children}

@@ -9,6 +9,8 @@ export interface DraftItemRowProps {
   categoryId: string;
   item: WorkItem;
   itemIndex: number;
+  displayNumber?: string;
+  isGrouped?: boolean;
   searchCandidates?: AhspCandidate[];
   onSelectCandidate: (candidate: AhspCandidate) => void;
   onSetManual: () => void;
@@ -19,6 +21,8 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
   categoryId,
   item,
   itemIndex,
+  displayNumber,
+  isGrouped = false,
   searchCandidates = [],
   onSelectCandidate,
   onSetManual,
@@ -38,7 +42,8 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
   useEffect(() => {
     inputRef.current?.focus();
     setActiveDraft(categoryId, item.id, item.uraian);
-  }, [categoryId, item.id, item.uraian, setActiveDraft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryId, item.id, setActiveDraft]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -92,9 +97,15 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
   const isBelowMin = charCount < MIN_QUERY_LENGTH;
 
   return (
-    <tr className="bg-amber-50/20 border-b border-amber-200/60 transition-colors">
-      <td className="py-2.5 px-3 text-xs font-semibold text-slate-500 text-center w-12 align-top pt-3">
-        {itemIndex + 1}
+    <tr
+      className={`border-b transition-colors ${
+        isGrouped
+          ? 'bg-amber-50/50 border-amber-200/80'
+          : 'bg-amber-50/20 border-amber-200/60'
+      }`}
+    >
+      <td className="py-2.5 px-2 text-xs font-semibold text-slate-500 text-center w-14 align-top pt-3 font-mono">
+        {displayNumber || itemIndex + 1}
       </td>
 
       {/* Uraian Input Cell */}

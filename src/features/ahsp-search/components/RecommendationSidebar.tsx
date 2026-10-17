@@ -1,11 +1,12 @@
-import React, { useEffect } from 'react';
-import { X, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Sparkles, BookOpen } from 'lucide-react';
 import { AhspCandidate, AhspSearchResponse } from '../api/schemas';
 import { SearchStatus } from '../types';
 import { CandidateCard } from './CandidateCard';
 import { SidebarError } from './SidebarError';
 import { SidebarLoading } from './SidebarLoading';
 import { SidebarNoMatch } from './SidebarNoMatch';
+import { AllAhspItemsModal } from './AllAhspItemsModal';
 
 export interface RecommendationSidebarProps {
   isOpen: boolean;
@@ -32,6 +33,8 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
   selectedIndex = 0,
   setSelectedIndex,
 }) => {
+  const [isAllModalOpen, setIsAllModalOpen] = useState<boolean>(false);
+
   // Ensure selectedIndex is in bounds
   useEffect(() => {
     if (data?.hasil && data.hasil.length > 0) {
@@ -50,11 +53,11 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
 
   return (
     <aside
-      className="w-80 md:w-96 bg-white border-l border-[#E2E8F0] shadow-xl md:shadow-none flex flex-col h-full shrink-0 z-20"
+      className="w-80 sm:w-96 md:w-96 lg:w-[400px] xl:w-[420px] bg-white border-l border-[#E2E8F0] shadow-2xl md:shadow-none flex flex-col h-full shrink-0"
       aria-label="Sidebar Rekomendasi AHSP"
     >
       {/* Header */}
-      <div className="p-4 border-b border-[#E2E8F0] bg-slate-50/70">
+      <div className="p-4 border-b border-[#E2E8F0] bg-slate-50/70 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-900 tracking-tight">
@@ -85,6 +88,23 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
 
       {/* Body content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {/* Tombol Lihat Semua List AHSP */}
+        <button
+          type="button"
+          onClick={() => setIsAllModalOpen(true)}
+          className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50/90 hover:bg-teal-100/90 active:bg-teal-200/80 border border-teal-200/90 rounded-xl transition-all shadow-2xs group"
+        >
+          <div className="flex items-center gap-2">
+            <div className="p-1 rounded-md bg-teal-100/80 text-teal-700 group-hover:bg-teal-200/80 transition-colors">
+              <BookOpen className="w-3.5 h-3.5" />
+            </div>
+            <span>Lihat Semua List AHSP</span>
+          </div>
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-200/60 text-teal-800">
+            Katalog
+          </span>
+        </button>
+
         {status === 'loading' && <SidebarLoading />}
 
         {status === 'error' && (
@@ -123,7 +143,7 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="p-3.5 border-t border-[#E2E8F0] bg-slate-50 text-xs text-[#64748B]">
+      <div className="p-3.5 border-t border-[#E2E8F0] bg-slate-50 text-xs text-[#64748B] shrink-0">
         <p className="mb-2 leading-relaxed">
           Pengguna memilih sendiri. Tidak ada yang cocok?{' '}
           <button
@@ -135,6 +155,20 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
           </button>
         </p>
       </div>
+
+      {/* Modal Semua List AHSP */}
+      {isAllModalOpen && (
+        <AllAhspItemsModal
+          isOpen={isAllModalOpen}
+          onClose={() => setIsAllModalOpen(false)}
+          onSelectCandidate={(candidate) => {
+            onSelectCandidate(candidate);
+            setIsAllModalOpen(false);
+          }}
+          initialQuery={query}
+        />
+      )}
     </aside>
   );
 };
+

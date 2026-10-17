@@ -30,6 +30,47 @@ export interface ProjectsState {
   ) => void;
   setItemManual: (projectId: string, categoryId: string, itemId: string) => void;
   deleteItem: (projectId: string, categoryId: string, itemId: string) => void;
+
+  // Item Group Actions
+  createItemGroup: (
+    projectId: string,
+    categoryId: string,
+    groupName: string,
+    itemIds: string[]
+  ) => string;
+  renameItemGroup: (
+    projectId: string,
+    categoryId: string,
+    groupId: string,
+    newName: string
+  ) => void;
+  deleteItemGroup: (
+    projectId: string,
+    categoryId: string,
+    groupId: string
+  ) => void;
+  addItemToGroup: (
+    projectId: string,
+    categoryId: string,
+    groupId: string
+  ) => string;
+  removeItemFromGroup: (
+    projectId: string,
+    categoryId: string,
+    itemId: string
+  ) => void;
+  reorderItems: (
+    projectId: string,
+    categoryId: string,
+    sourceIndex: number,
+    targetIndex: number
+  ) => void;
+  reorderGroup: (
+    projectId: string,
+    categoryId: string,
+    groupId: string,
+    targetIndex: number
+  ) => void;
 }
 
 function cleanDrafts(projects: Project[]): Project[] {
@@ -184,7 +225,6 @@ export const useProjectsStore = create<ProjectsState>()(
         itemId: string,
         candidate: AhspCandidate
       ) => {
-        const cleaned = cleanDescription(candidate.uraian);
         set((state) => ({
           projects: state.projects.map((p) => {
             if (p.id !== projectId) return p;
@@ -201,7 +241,7 @@ export const useProjectsStore = create<ProjectsState>()(
                       ...it,
                       status: 'filled',
                       ahspId: candidate.id,
-                      uraian: cleaned,
+                      uraian: candidate.uraian,
                       uraianAsli: candidate.uraian,
                       satuan: candidate.satuan,
                       manual: false,
@@ -253,6 +293,315 @@ export const useProjectsStore = create<ProjectsState>()(
                 return {
                   ...c,
                   items: c.items.filter((it) => it.id !== itemId),
+                };
+              }),
+            };
+          }),
+        }));
+      },
+
+      createItemGroup: (
+        projectId: string,
+        categoryId: string,
+        groupName: string,
+        itemIds: string[]
+      ) => {
+        const newGroupId = uid('grp');
+        const newGroup = {
+          id: newGroupId,
+          nama: groupName.trim() || 'Grup Tanpa Nama',
+        };
+
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+
+                // Find index of first selected item
+                const firstSelectedIndex = c.items.findIndex((it) =>
+                  itemIds.includes(it.id)
+                );
+                const selected = c.items
+                  .filter((it) => itemIds.includes(it.id))
+                  .map((it) => ({ ...it, groupId: newGroupId }));
+                const unselected = c.items.filter((it) => !itemIds.includes(it.id));
+
+                const insertAt =
+                  firstSelectedIndex !== -1
+                    ? Math.min(firstSelectedIndex, unselected.length)
+                    : unselected.length;
+
+                const newItems = [
+                  ...unselected.slice(0, insertAt),
+                  ...selected,
+                  ...unselected.slice(insertAt),
+                ];
+
+                return {
+                  ...c,
+                  groups: [...(c.groups || []), newGroup],
+                  items: newItems,
+                };
+              }),
+            };
+          }),
+        }));
+
+        return newGroupId;
+      },
+
+      renameItemGroup: (
+        projectId: string,
+        categoryId: string,
+        groupId: string,
+        newName: string
+      ) => {
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                return {
+                  ...c,
+                  groups: (c.groups || []).map((g) => {
+                    if (g.id !== groupId) return g;
+                    return { ...g, nama: newName.trim() || g.nama };
+                  }),
+                };
+              }),
+            };
+          }),
+        }));
+      },
+
+      deleteItemGroup: (
+        projectId: string,
+        categoryId: string,
+        groupId: string
+      ) => {
+        // Ungroup items: remove group and unset groupId on its items
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                return {
+                  ...c,
+                  groups: (c.groups || []).filter((g) => g.id !== groupId),
+                  items: c.items.map((it) => {
+                    if (it.groupId === groupId) {
+                      const { groupId: _, ...rest } = it;
+                      return rest as WorkItem;
+                    }
+                    return it;
+                  }),
+                };
+              }),
+            };
+          }),
+        }));
+      },
+
+      addItemToGroup: (
+        projectId: string,
+        categoryId: string,
+        groupId: string
+      ) => {
+        const newItemId = uid('item');
+        const draftItem: WorkItem = {
+          id: newItemId,
+          status: 'draft',
+          ahspId: null,
+          uraian: '',
+          uraianAsli: '',
+          satuan: '',
+          volume: null,
+          hargaSatuan: null,
+          manual: false,
+          groupId,
+        };
+
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                // Insert after the last item of this group if possible
+                const lastGroupItemIndex = c.items.map((it) => it.groupId).lastIndexOf(groupId);
+                let newItems: WorkItem[];
+                if (lastGroupItemIndex !== -1) {
+                  newItems = [
+                    ...c.items.slice(0, lastGroupItemIndex + 1),
+                    draftItem,
+                    ...c.items.slice(lastGroupItemIndex + 1),
+                  ];
+                } else {
+                  newItems = [...c.items, draftItem];
+                }
+
+                return {
+                  ...c,
+                  items: newItems,
+                };
+              }),
+            };
+          }),
+        }));
+
+        return newItemId;
+      },
+
+      removeItemFromGroup: (
+        projectId: string,
+        categoryId: string,
+        itemId: string
+      ) => {
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                return {
+                  ...c,
+                  items: c.items.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const { groupId: _, ...rest } = it;
+                    return rest as WorkItem;
+                  }),
+                };
+              }),
+            };
+          }),
+        }));
+      },
+
+      reorderItems: (
+        projectId: string,
+        categoryId: string,
+        sourceIndex: number,
+        targetIndex: number
+      ) => {
+        if (sourceIndex === targetIndex) return;
+
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                if (
+                  sourceIndex < 0 ||
+                  sourceIndex >= c.items.length ||
+                  targetIndex < 0 ||
+                  targetIndex >= c.items.length
+                ) {
+                  return c;
+                }
+
+                const items = [...c.items];
+                const [movedItem] = items.splice(sourceIndex, 1);
+
+                // Determine new groupId based on destination item
+                const targetNeighbor = items[targetIndex] || items[targetIndex - 1];
+                let resolvedGroupId: string | undefined = undefined;
+                if (targetNeighbor?.groupId) {
+                  resolvedGroupId = targetNeighbor.groupId;
+                }
+
+                const updatedMovedItem = resolvedGroupId
+                  ? { ...movedItem, groupId: resolvedGroupId }
+                  : { ...movedItem, groupId: undefined };
+
+                items.splice(targetIndex, 0, updatedMovedItem);
+
+                return {
+                  ...c,
+                  items,
+                };
+              }),
+            };
+          }),
+        }));
+      },
+
+      reorderGroup: (
+        projectId: string,
+        categoryId: string,
+        groupId: string,
+        targetIndex: number
+      ) => {
+        set((state) => ({
+          projects: state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            return {
+              ...p,
+              updatedAt: new Date().toISOString(),
+              categories: p.categories.map((c) => {
+                if (c.id !== categoryId) return c;
+                const groupItems = c.items.filter((it) => it.groupId === groupId);
+                if (groupItems.length === 0) return c;
+
+                const sourceFirstIndex = c.items.findIndex(
+                  (it) => it.groupId === groupId
+                );
+                if (sourceFirstIndex === -1) return c;
+
+                const targetItem = c.items[targetIndex];
+                if (!targetItem || targetItem.groupId === groupId) return c;
+
+                const targetGroupId = targetItem.groupId;
+                const otherItems = c.items.filter((it) => it.groupId !== groupId);
+
+                let insertIndex = 0;
+                if (targetGroupId) {
+                  // Find boundaries of target group in otherItems
+                  const targetGroupIndices = otherItems
+                    .map((it, idx) => (it.groupId === targetGroupId ? idx : -1))
+                    .filter((idx) => idx !== -1);
+
+                  if (sourceFirstIndex < targetIndex) {
+                    // Moving downwards: place after target group
+                    insertIndex = Math.max(...targetGroupIndices) + 1;
+                  } else {
+                    // Moving upwards: place before target group
+                    insertIndex = Math.min(...targetGroupIndices);
+                  }
+                } else {
+                  // Target is an ungrouped item
+                  const targetOtherIndex = otherItems.findIndex(
+                    (it) => it.id === targetItem.id
+                  );
+                  if (sourceFirstIndex < targetIndex) {
+                    insertIndex = targetOtherIndex + 1;
+                  } else {
+                    insertIndex = targetOtherIndex;
+                  }
+                }
+
+                const newItems = [...otherItems];
+                newItems.splice(insertIndex, 0, ...groupItems);
+
+                return {
+                  ...c,
+                  items: newItems,
                 };
               }),
             };

@@ -1,7 +1,7 @@
 import { env } from '@/shared/config/env';
-import { fetchItemDetail, fetchSearch } from './ahspClient';
-import { mockGetItem, mockSearch } from './ahspMock';
-import { AhspItemDetail, AhspSearchResponse } from './schemas';
+import { fetchAhspItems, fetchItemDetail, fetchSearch } from './ahspClient';
+import { mockGetAhspItems, mockGetItem, mockSearch } from './ahspMock';
+import { AhspItemDetail, AhspSearchResponse, FetchAhspItemsParams, ResponsePaginatedItems } from './schemas';
 
 // Track fallback to mock mode across app lifecycle
 let demoModeActive = env.useMock;
@@ -19,10 +19,32 @@ export function subscribeDemoMode(callback: (isDemo: boolean) => void): () => vo
   };
 }
 
+export function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (!err) return false;
+  if (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') {
+    return true;
+  }
+  if (err instanceof Error) {
+    return err.name === 'AbortError' || err.message?.toLowerCase().includes('abort');
+  }
+  if (typeof err === 'object' && 'name' in err && (err as { name: string }).name === 'AbortError') {
+    return true;
+  }
+  return false;
+}
+
 function activateDemoMode(): void {
   if (!demoModeActive) {
     demoModeActive = true;
     listeners.forEach((fn) => fn(true));
+  }
+}
+
+function deactivateDemoMode(): void {
+  if (demoModeActive && !env.useMock) {
+    demoModeActive = false;
+    listeners.forEach((fn) => fn(false));
   }
 }
 
@@ -31,15 +53,17 @@ export async function searchAhsp(
   limit?: number,
   signal?: AbortSignal
 ): Promise<AhspSearchResponse> {
-  if (demoModeActive) {
+  if (env.useMock) {
     return mockSearch(query, limit, signal);
   }
 
   try {
-    return await fetchSearch(query, limit, signal);
+    const result = await fetchSearch(query, limit, signal);
+    deactivateDemoMode();
+    return result;
   } catch (err: unknown) {
     // If it's an intentional user cancellation, don't fallback to demo mode
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (isAbortError(err, signal)) {
       throw err;
     }
 
@@ -54,14 +78,16 @@ export async function getItemAhsp(
   id: string,
   signal?: AbortSignal
 ): Promise<AhspItemDetail> {
-  if (demoModeActive) {
+  if (env.useMock) {
     return mockGetItem(id, signal);
   }
 
   try {
-    return await fetchItemDetail(id, signal);
+    const result = await fetchItemDetail(id, signal);
+    deactivateDemoMode();
+    return result;
   } catch (err: unknown) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (isAbortError(err, signal)) {
       throw err;
     }
     console.warn('Gagal memuat detail item dari API AHSP, beralih ke Mode demo.', err);
@@ -69,3 +95,26 @@ export async function getItemAhsp(
     return mockGetItem(id, signal);
   }
 }
+
+export async function getAhspItems(
+  params?: FetchAhspItemsParams,
+  signal?: AbortSignal
+): Promise<ResponsePaginatedItems> {
+  if (env.useMock) {
+    return mockGetAhspItems(params, signal);
+  }
+
+  try {
+    const result = await fetchAhspItems(params, signal);
+    deactivateDemoMode();
+    return result;
+  } catch (err: unknown) {
+    if (isAbortError(err, signal)) {
+      throw err;
+    }
+    console.warn('Gagal memuat daftar AHSP dari API, beralih ke Mode demo.', err);
+    activateDemoMode();
+    return mockGetAhspItems(params, signal);
+  }
+}
+

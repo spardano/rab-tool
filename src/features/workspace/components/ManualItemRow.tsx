@@ -1,14 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Chip } from '@/shared/components/ui/Chip';
+import { GripVertical } from 'lucide-react';
 import { InlineConfirm } from '@/shared/components/ui/InlineConfirm';
 import { decimalId, parseDecimalId, rupiah } from '@/shared/lib/format';
 import { WorkItem, itemTotal, useProjectsStore } from '@/features/projects';
+import { useWorkspaceUi } from '../hooks/useWorkspaceUi';
 
 export interface ManualItemRowProps {
   projectId: string;
   categoryId: string;
   item: WorkItem;
   itemIndex: number;
+  displayNumber?: string;
+  isGrouped?: boolean;
+  isSelectionMode?: boolean;
+  isSelectedForGroup?: boolean;
+  onToggleSelectForGroup?: () => void;
+  dragIndex?: number;
+  onDragStartItem?: (e: React.DragEvent, index: number) => void;
+  onDragOverItem?: (e: React.DragEvent, index: number) => void;
+  onDropItem?: (e: React.DragEvent, index: number) => void;
+  isDragOver?: boolean;
 }
 
 export const ManualItemRow: React.FC<ManualItemRowProps> = ({
@@ -16,9 +27,21 @@ export const ManualItemRow: React.FC<ManualItemRowProps> = ({
   categoryId,
   item,
   itemIndex,
+  displayNumber,
+  isGrouped = false,
+  isSelectionMode = false,
+  isSelectedForGroup = false,
+  onToggleSelectForGroup,
+  dragIndex,
+  onDragStartItem,
+  onDragOverItem,
+  onDropItem,
+  isDragOver = false,
 }) => {
   const updateItem = useProjectsStore((s) => s.updateItem);
   const deleteItem = useProjectsStore((s) => s.deleteItem);
+  const { selectedItemId, selectItem } = useWorkspaceUi();
+  const isSelected = selectedItemId === item.id;
 
   const [uraianStr, setUraianStr] = useState(item.uraian);
   const [satuanStr, setSatuanStr] = useState(item.satuan);
@@ -50,7 +73,9 @@ export const ManualItemRow: React.FC<ManualItemRowProps> = ({
   };
 
   const handleSatuanBlur = () => {
-    updateItem(projectId, categoryId, item.id, { satuan: satuanStr });
+    const val = satuanStr.toLowerCase().trim();
+    setSatuanStr(val);
+    updateItem(projectId, categoryId, item.id, { satuan: val });
   };
 
   const handleVolumeBlur = () => {
@@ -72,30 +97,70 @@ export const ManualItemRow: React.FC<ManualItemRowProps> = ({
   const total = itemTotal(item);
 
   return (
-    <tr className="border-b border-[#E2E8F0] hover:bg-slate-50/70 transition-colors">
-      {/* No */}
-      <td className="py-2.5 px-3 text-xs font-semibold text-slate-500 text-center w-12 align-middle">
-        {itemIndex + 1}
+    <tr
+      draggable={!isSelectionMode}
+      onDragStart={(e) => onDragStartItem?.(e, dragIndex ?? itemIndex)}
+      onDragOver={(e) => onDragOverItem?.(e, dragIndex ?? itemIndex)}
+      onDrop={(e) => onDropItem?.(e, dragIndex ?? itemIndex)}
+      onClick={() => {
+        if (isSelectionMode) {
+          onToggleSelectForGroup?.();
+        } else {
+          selectItem(categoryId, item.id);
+        }
+      }}
+      className={`border-b border-[#E2E8F0] cursor-pointer transition-colors relative group ${
+        isDragOver ? 'border-t-2 border-teal-500 bg-teal-50/60' : ''
+      } ${
+        isSelected
+          ? 'bg-teal-50/70 ring-2 ring-teal-600 ring-inset'
+          : isSelectedForGroup
+          ? 'bg-teal-50/40'
+          : isGrouped
+          ? 'bg-slate-100/70 hover:bg-slate-200/60'
+          : 'bg-white hover:bg-slate-50/70'
+      }`}
+    >
+      {/* No / Grip / Checkbox */}
+      <td className="py-2.5 px-2 text-xs font-semibold text-slate-500 text-center w-14 align-middle select-none">
+        <div className="flex items-center justify-center gap-1">
+          {!isSelectionMode && (
+            <span
+              className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5 rounded"
+              title="Tahan & geser untuk mengubah urutan item"
+            >
+              <GripVertical className="w-3.5 h-3.5" />
+            </span>
+          )}
+          {isSelectionMode ? (
+            <input
+              type="checkbox"
+              checked={isSelectedForGroup}
+              onChange={(e) => {
+                e.stopPropagation();
+                onToggleSelectForGroup?.();
+              }}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Pilih item ${item.uraian || 'manual'}`}
+              className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 cursor-pointer"
+            />
+          ) : (
+            <span className="min-w-[1.25rem] text-center font-mono">{displayNumber || itemIndex + 1}</span>
+          )}
+        </div>
       </td>
 
       {/* Uraian Free-Text */}
       <td className="py-2.5 px-3 align-middle">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              aria-label="Uraian manual"
-              placeholder="Uraian pekerjaan manual"
-              value={uraianStr}
-              onChange={(e) => setUraianStr(e.target.value)}
-              onBlur={handleUraianBlur}
-              className="w-full h-8 px-2 text-xs font-semibold bg-white border border-slate-300 rounded focus:border-[#0E7490] focus:ring-1 focus:ring-[#0E7490] text-slate-900"
-            />
-            <Chip variant="badge" className="text-[10px] shrink-0">
-              Manual
-            </Chip>
-          </div>
-        </div>
+        <input
+          type="text"
+          aria-label="Uraian manual"
+          placeholder="Uraian pekerjaan manual"
+          value={uraianStr}
+          onChange={(e) => setUraianStr(e.target.value)}
+          onBlur={handleUraianBlur}
+          className="w-full h-8 px-2 text-xs font-semibold bg-white border border-slate-300 rounded focus:border-[#0E7490] focus:ring-1 focus:ring-[#0E7490] text-slate-900"
+        />
       </td>
 
       {/* Satuan Free-Text */}
@@ -105,9 +170,9 @@ export const ManualItemRow: React.FC<ManualItemRowProps> = ({
           aria-label="Satuan manual"
           placeholder="ls / m2"
           value={satuanStr}
-          onChange={(e) => setSatuanStr(e.target.value)}
+          onChange={(e) => setSatuanStr(e.target.value.toLowerCase())}
           onBlur={handleSatuanBlur}
-          className="w-full h-8 px-1 text-xs text-center font-medium bg-white border border-slate-300 rounded focus:border-[#0E7490] focus:ring-1 focus:ring-[#0E7490] text-slate-900 uppercase"
+          className="w-full h-8 px-1 text-xs text-center font-medium bg-white border border-slate-300 rounded focus:border-[#0E7490] focus:ring-1 focus:ring-[#0E7490] text-slate-900 lowercase"
         />
       </td>
 
@@ -149,14 +214,19 @@ export const ManualItemRow: React.FC<ManualItemRowProps> = ({
         {rupiah(total)}
       </td>
 
-      {/* Delete */}
-      <td className="py-2.5 px-3 text-center w-12 align-middle">
-        <InlineConfirm
-          iconOnly
-          ariaLabel={`Hapus item ${item.uraian || 'manual'}`}
-          promptText="Hapus?"
-          onConfirm={() => deleteItem(projectId, categoryId, item.id)}
-        />
+      {/* Action: Delete */}
+      <td
+        className="py-2.5 px-3 text-center w-16 align-middle"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-center gap-1">
+          <InlineConfirm
+            iconOnly
+            ariaLabel={`Hapus item ${item.uraian || 'manual'}`}
+            promptText="Hapus?"
+            onConfirm={() => deleteItem(projectId, categoryId, item.id)}
+          />
+        </div>
       </td>
     </tr>
   );

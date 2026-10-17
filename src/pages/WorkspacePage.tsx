@@ -11,6 +11,8 @@ import {
 import { useProjectsStore } from '@/features/projects';
 import {
   CategoryList,
+  UnifiedSidebar,
+  VolumeCalculatorModal,
   WorkspaceHeader,
   WorkspaceUiProvider,
   useWorkspaceUi,
@@ -31,6 +33,10 @@ const WorkspaceContent: React.FC<{ projectId: string }> = ({ projectId }) => {
     selectedCandidateIndex,
     setSelectedCandidateIndex,
     setActiveDraft,
+    selectedCategoryId,
+    selectedItemId,
+    clearSelectedItem,
+    selectItem,
   } = useWorkspaceUi();
 
   // Search hook driven by active draft query
@@ -70,26 +76,47 @@ const WorkspaceContent: React.FC<{ projectId: string }> = ({ projectId }) => {
   const handleSelectCandidate = (candidate: AhspCandidate) => {
     if (activeCategoryId && activeDraftId) {
       fillItemFromAhsp(projectId, activeCategoryId, activeDraftId, candidate);
+      const filledId = activeDraftId;
+      const filledCatId = activeCategoryId;
       setActiveDraft(null, null, '');
-      closeSidebar();
+      // Select the newly filled item to show its details in the sidebar
+      selectItem(filledCatId, filledId);
     }
   };
 
   const handleManualSelect = () => {
     if (activeCategoryId && activeDraftId) {
       setItemManual(projectId, activeCategoryId, activeDraftId);
+      const manualId = activeDraftId;
+      const manualCatId = activeCategoryId;
       setActiveDraft(null, null, '');
-      closeSidebar();
+      selectItem(manualCatId, manualId);
     }
   };
 
+  // Find active selected item for volume calculator modal
+  const selectedCategory = selectedCategoryId
+    ? project.categories.find((c) => c.id === selectedCategoryId)
+    : undefined;
+  const selectedItem = selectedCategory && selectedItemId
+    ? selectedCategory.items.find((it) => it.id === selectedItemId)
+    : undefined;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F1F5F9]">
+    <div className="h-screen max-h-screen flex flex-col bg-[#F1F5F9] overflow-hidden">
       <WorkspaceHeader project={project} isDemoMode={search.isMock} />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
         {/* Main Workspace Body */}
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main
+          className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8 h-full"
+          onClick={(e) => {
+            // Deselect item if clicking on the main background area directly
+            if (e.target === e.currentTarget && selectedItemId) {
+              clearSelectedItem();
+            }
+          }}
+        >
           <div className="max-w-5xl mx-auto">
             <CategoryList
               project={project}
@@ -97,26 +124,37 @@ const WorkspaceContent: React.FC<{ projectId: string }> = ({ projectId }) => {
               onSelectCandidate={handleSelectCandidate}
               onFetchDetail={fetchDetail}
               getCachedDetail={getCachedDetail}
-              isLoadingDetail={Boolean(loadingIds[activeDraftId || ''])}
-              detailError={errors[activeDraftId || '']}
+              isLoadingDetail={Boolean(loadingIds[activeDraftId || selectedItemId || ''])}
+              detailError={errors[activeDraftId || selectedItemId || '']}
             />
           </div>
         </main>
 
-        {/* Right Recommendation Sidebar */}
-        <RecommendationSidebar
-          isOpen={isSidebarOpen}
-          onClose={closeSidebar}
-          query={activeQuery}
-          status={search.status}
-          data={search.data}
-          onRetry={search.retry}
+        {/* Flexible Multi-Mode Sidebar */}
+        <UnifiedSidebar
+          project={project}
+          searchQuery={activeQuery}
+          searchStatus={search.status}
+          searchData={search.data}
+          onSearchRetry={search.retry}
           onSelectCandidate={handleSelectCandidate}
           onManualSelect={handleManualSelect}
-          selectedIndex={selectedCandidateIndex}
-          setSelectedIndex={setSelectedCandidateIndex}
+          selectedCandidateIndex={selectedCandidateIndex}
+          setSelectedCandidateIndex={setSelectedCandidateIndex}
+          onFetchDetail={fetchDetail}
+          getCachedDetail={getCachedDetail}
+          isLoadingDetail={Boolean(loadingIds[selectedItemId || ''])}
         />
       </div>
+
+      {/* Volume Calculator Modal Dialog */}
+      {selectedCategory && selectedItem && (
+        <VolumeCalculatorModal
+          projectId={project.id}
+          categoryId={selectedCategory.id}
+          item={selectedItem}
+        />
+      )}
     </div>
   );
 };

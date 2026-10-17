@@ -119,3 +119,53 @@ export async function mockGetItem(id: string, signal?: AbortSignal): Promise<Ahs
 
   return found.detail;
 }
+
+export async function mockGetAhspItems(
+  params?: import('./schemas').FetchAhspItemsParams,
+  signal?: AbortSignal
+): Promise<import('./schemas').ResponsePaginatedItems> {
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 30));
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  let items: import('./schemas').ItemAhsp[] = MOCK_ITEMS.map((entry) => ({
+    id: entry.candidate.id,
+    uraian: entry.candidate.uraian,
+    satuan: entry.candidate.satuan,
+    divisi: entry.candidate.divisi || 'BANGUNAN GEDUNG',
+    kategori: entry.candidate.kategori || 'PEKERJAAN PASANGAN',
+    subkategori: entry.candidate.subkategori || '',
+    tipe: entry.candidate.tipe || 'standar',
+    sumber: entry.detail.sumber,
+    ref_permen: entry.detail.ref_permen,
+    jumlah_komponen: entry.detail.komponen.length,
+  }));
+
+  if (params?.kategori) {
+    items = items.filter((i) => i.kategori.toLowerCase() === params.kategori?.toLowerCase());
+  }
+  if (params?.divisi) {
+    items = items.filter((i) => i.divisi.toLowerCase() === params.divisi?.toLowerCase());
+  }
+
+  const page = params?.page || 1;
+  const pageSize = params?.page_size || 20;
+  const total = items.length;
+  const total_pages = Math.ceil(total / pageSize) || 1;
+  const start = (page - 1) * pageSize;
+  const paginated = items.slice(start, start + pageSize);
+
+  return {
+    total,
+    page,
+    page_size: pageSize,
+    total_pages,
+    items: paginated,
+  };
+}
