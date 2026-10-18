@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { X, Edit3 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { MIN_QUERY_LENGTH, AhspCandidate } from '@/features/ahsp-search';
 import { WorkItem, useProjectsStore } from '@/features/projects';
 import { useWorkspaceUi } from '../hooks/useWorkspaceUi';
@@ -13,7 +13,6 @@ export interface DraftItemRowProps {
   isGrouped?: boolean;
   searchCandidates?: AhspCandidate[];
   onSelectCandidate: (candidate: AhspCandidate) => void;
-  onSetManual: () => void;
 }
 
 export const DraftItemRow: React.FC<DraftItemRowProps> = ({
@@ -25,7 +24,6 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
   isGrouped = false,
   searchCandidates = [],
   onSelectCandidate,
-  onSetManual,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const deleteItem = useProjectsStore((s) => s.deleteItem);
@@ -81,9 +79,6 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
       e.preventDefault();
       if (searchCandidates.length > 0 && searchCandidates[selectedCandidateIndex]) {
         onSelectCandidate(searchCandidates[selectedCandidateIndex]);
-      } else if (item.uraian.trim().length > 0) {
-        // Switch to manual mode if user hits enter without candidate
-        onSetManual();
       }
     }
   };
@@ -141,18 +136,9 @@ export const DraftItemRow: React.FC<DraftItemRowProps> = ({
               </span>
             ) : (
               <span className="text-teal-700 font-medium">
-                Rekomendasi tampil di sidebar kanan
+                Pilih item rekomendasi yang sesuai di sidebar
               </span>
             )}
-
-            <button
-              type="button"
-              onClick={onSetManual}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E7490] hover:underline"
-            >
-              <Edit3 className="w-3 h-3" />
-              Isi manual
-            </button>
           </div>
         </div>
       </td>

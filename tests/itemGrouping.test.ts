@@ -205,5 +205,55 @@ describe('Item Grouping Store Actions', () => {
     // Expected: [it0, it3, it4, it5, it1, it2]
     expect(itemIds).toEqual([it0, it3, it4, it5, it1, it2]);
   });
+
+  it('preserves original AHSP uraian and allows custom naming & reset', () => {
+    const store = useProjectsStore.getState();
+    const project = store.createProject({
+      nama: 'Proyek Uji Penamaan',
+      provinsi: 'DKI Jakarta',
+      kotaKab: 'Jakarta Pusat',
+      tahunAnggaran: 2026,
+      daftarHarga: 'Umum',
+    });
+
+    store.addCategory(project.id, 'Pekerjaan Tanah');
+    const categoryId = useProjectsStore.getState().getProject(project.id)!.categories[0].id;
+    const itemId = store.addDraftItem(project.id, categoryId);
+
+    const mockCandidate = {
+      id: 'A.2.3.1.1',
+      uraian: 'Penggalian 1 m3 Tanah Biasa Sedalam 1 m',
+      satuan: 'm3',
+      divisi: 'Divisi 2',
+      kategori: 'Tanah',
+      subkategori: 'Galian',
+      tipe: 'standar',
+      skor: 0.95,
+    };
+
+    // Fill with custom user-typed name
+    store.fillItemFromAhsp(
+      project.id,
+      categoryId,
+      itemId,
+      mockCandidate,
+      'Galian Tanah Pondasi Manual'
+    );
+
+    let cat = useProjectsStore.getState().getProject(project.id)!.categories[0];
+    let it = cat.items.find((i) => i.id === itemId)!;
+
+    expect(it.uraian).toBe('Galian Tanah Pondasi Manual');
+    expect(it.uraianAsli).toBe('Penggalian 1 m3 Tanah Biasa Sedalam 1 m');
+    expect(it.ahspId).toBe('A.2.3.1.1');
+
+    // Reset back to original
+    store.resetItemUraianToOriginal(project.id, categoryId, itemId);
+    cat = useProjectsStore.getState().getProject(project.id)!.categories[0];
+    it = cat.items.find((i) => i.id === itemId)!;
+
+    expect(it.uraian).toBe('Penggalian 1 m3 Tanah Biasa Sedalam 1 m');
+    expect(it.uraianAsli).toBe('Penggalian 1 m3 Tanah Biasa Sedalam 1 m');
+  });
 });
 

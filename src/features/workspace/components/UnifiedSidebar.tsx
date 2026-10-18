@@ -18,7 +18,6 @@ export interface UnifiedSidebarProps {
   searchData: AhspSearchResponse | null;
   onSearchRetry: () => void;
   onSelectCandidate: (candidate: AhspCandidate) => void;
-  onManualSelect: () => void;
   selectedCandidateIndex: number;
   setSelectedCandidateIndex: (index: number) => void;
   onFetchDetail: (ahspId: string) => Promise<AhspItemDetail | null>;
@@ -33,7 +32,6 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   searchData,
   onSearchRetry,
   onSelectCandidate,
-  onManualSelect,
   selectedCandidateIndex,
   setSelectedCandidateIndex,
   onFetchDetail,
@@ -74,7 +72,6 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           data={searchData}
           onRetry={onSearchRetry}
           onSelectCandidate={onSelectCandidate}
-          onManualSelect={onManualSelect}
           selectedIndex={selectedCandidateIndex}
           setSelectedIndex={setSelectedCandidateIndex}
         />

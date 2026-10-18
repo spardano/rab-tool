@@ -26,10 +26,20 @@ export interface ProjectsState {
     projectId: string,
     categoryId: string,
     itemId: string,
-    candidate: AhspCandidate
+    candidate: AhspCandidate,
+    customUraian?: string
   ) => void;
-  setItemManual: (projectId: string, categoryId: string, itemId: string) => void;
+  resetItemUraianToOriginal: (
+    projectId: string,
+    categoryId: string,
+    itemId: string
+  ) => void;
   deleteItem: (projectId: string, categoryId: string, itemId: string) => void;
+
+  // Project Replacement, Touch & Clear Actions
+  replaceProject: (project: Project) => void;
+  touchProject: (projectId: string) => void;
+  clearProjects: () => void;
 
   // Item Group Actions
   createItemGroup: (
@@ -121,6 +131,25 @@ export const useProjectsStore = create<ProjectsState>()(
         set((state) => ({
           projects: state.projects.filter((p) => p.id !== projectId),
         }));
+      },
+
+      replaceProject: (project: Project) => {
+        set((state) => ({
+          projects: state.projects.map((p) => (p.id === project.id ? project : p)),
+        }));
+      },
+
+      touchProject: (projectId: string) => {
+        const now = new Date().toISOString();
+        set((state) => ({
+          projects: state.projects.map((p) =>
+            p.id === projectId ? { ...p, updatedAt: now } : p
+          ),
+        }));
+      },
+
+      clearProjects: () => {
+        set({ projects: [] });
       },
 
       addCategory: (projectId: string, nama: string) => {
@@ -223,7 +252,8 @@ export const useProjectsStore = create<ProjectsState>()(
         projectId: string,
         categoryId: string,
         itemId: string,
-        candidate: AhspCandidate
+        candidate: AhspCandidate,
+        customUraian?: string
       ) => {
         set((state) => ({
           projects: state.projects.map((p) => {
@@ -237,13 +267,17 @@ export const useProjectsStore = create<ProjectsState>()(
                   ...c,
                   items: c.items.map((it) => {
                     if (it.id !== itemId) return it;
+                    const resolvedUraian = customUraian && customUraian.trim()
+                      ? customUraian.trim()
+                      : candidate.uraian;
                     return {
                       ...it,
                       status: 'filled',
                       ahspId: candidate.id,
-                      uraian: candidate.uraian,
+                      uraian: resolvedUraian,
                       uraianAsli: candidate.uraian,
                       satuan: candidate.satuan,
+                      hargaSatuan: it.hargaSatuan ?? null,
                       manual: false,
                     };
                   }),
@@ -254,7 +288,11 @@ export const useProjectsStore = create<ProjectsState>()(
         }));
       },
 
-      setItemManual: (projectId: string, categoryId: string, itemId: string) => {
+      resetItemUraianToOriginal: (
+        projectId: string,
+        categoryId: string,
+        itemId: string
+      ) => {
         set((state) => ({
           projects: state.projects.map((p) => {
             if (p.id !== projectId) return p;
@@ -267,11 +305,10 @@ export const useProjectsStore = create<ProjectsState>()(
                   ...c,
                   items: c.items.map((it) => {
                     if (it.id !== itemId) return it;
+                    if (!it.uraianAsli) return it;
                     return {
                       ...it,
-                      status: 'filled',
-                      manual: true,
-                      ahspId: null,
+                      uraian: it.uraianAsli,
                     };
                   }),
                 };
@@ -623,3 +660,15 @@ export const useProjectsStore = create<ProjectsState>()(
     }
   )
 );
+
+export const clearProjectsStore = () => {
+  useProjectsStore.setState({ projects: [] });
+  useProjectsStore.persist?.clearStorage?.();
+  try {
+    localStorage.removeItem('rab-builder:v1');
+    localStorage.clear();
+    sessionStorage.clear();
+  } catch {
+    // ignore in environments without localStorage
+  }
+};

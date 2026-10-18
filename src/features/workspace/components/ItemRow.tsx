@@ -48,12 +48,17 @@ export const ItemRow: React.FC<ItemRowProps> = ({
   const volumeInputRef = useRef<HTMLInputElement>(null);
 
   // Local text input states for smooth typing before blur/commit
+  const [uraianStr, setUraianStr] = useState(item.uraian);
   const [volumeStr, setVolumeStr] = useState(
     item.volume !== null ? decimalId(item.volume, 0, 2) : ''
   );
   const [hargaStr, setHargaStr] = useState(
     item.hargaSatuan !== null ? decimalId(item.hargaSatuan, 0, 0) : ''
   );
+
+  useEffect(() => {
+    setUraianStr(item.uraian);
+  }, [item.uraian]);
 
   useEffect(() => {
     setVolumeStr(item.volume !== null ? decimalId(item.volume, 0, 2) : '');
@@ -69,6 +74,15 @@ export const ItemRow: React.FC<ItemRowProps> = ({
       volumeInputRef.current.select();
     }
   }, [autoFocusVolume]);
+
+  const handleUraianBlur = () => {
+    const trimmed = uraianStr.trim();
+    if (trimmed && trimmed !== item.uraian) {
+      updateItem(projectId, categoryId, item.id, { uraian: trimmed });
+    } else {
+      setUraianStr(item.uraian);
+    }
+  };
 
   const handleVolumeBlur = () => {
     const parsed = parseDecimalId(volumeStr);
@@ -91,8 +105,6 @@ export const ItemRow: React.FC<ItemRowProps> = ({
   return (
     <>
       <tr
-        draggable={!isSelectionMode}
-        onDragStart={(e) => onDragStartItem?.(e, dragIndex ?? itemIndex)}
         onDragOver={(e) => onDragOverItem?.(e, dragIndex ?? itemIndex)}
         onDrop={(e) => onDropItem?.(e, dragIndex ?? itemIndex)}
         onClick={() => {
@@ -119,6 +131,11 @@ export const ItemRow: React.FC<ItemRowProps> = ({
           <div className="flex items-center justify-center gap-1">
             {!isSelectionMode && (
               <span
+                draggable
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  onDragStartItem?.(e, dragIndex ?? itemIndex);
+                }}
                 className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5 rounded"
                 title="Tahan & geser untuk mengubah urutan item"
               >
@@ -143,11 +160,25 @@ export const ItemRow: React.FC<ItemRowProps> = ({
           </div>
         </td>
 
-        {/* Uraian */}
-        <td className="py-2.5 px-3 align-middle">
-          <span className="text-sm font-semibold text-slate-900 leading-snug">
-            {item.uraian}
-          </span>
+        {/* Uraian (Inline Editable) */}
+        <td className="py-1.5 px-3 align-middle">
+          <input
+            type="text"
+            value={uraianStr}
+            onChange={(e) => setUraianStr(e.target.value)}
+            onBlur={handleUraianBlur}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              }
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              selectItem(categoryId, item.id);
+            }}
+            title="Klik untuk mengubah penamaan uraian pekerjaan"
+            className="w-full px-2 py-1 text-sm font-semibold text-slate-900 bg-transparent hover:bg-white hover:border-slate-300 focus:bg-white border border-transparent rounded focus:border-[#0E7490] focus:ring-1 focus:ring-[#0E7490] focus:outline-none transition-all"
+          />
         </td>
 
         {/* Satuan */}

@@ -17,12 +17,8 @@ export const EmptyProjects: React.FC = () => {
         Buat RAB pertama Anda. Hanya butuh beberapa menit.
       </p>
 
-      <Button
-        variant="primary"
-        size="md"
-        onClick={() => navigate('/new')}
-      >
-        + Proyek baru
+      <Button variant="primary" size="md" onClick={() => navigate('/new')}>
+        Proyek baru
       </Button>
     </div>
   );

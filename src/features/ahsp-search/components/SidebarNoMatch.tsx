@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Edit3 } from 'lucide-react';
-import { Button } from '@/shared/components/ui/Button';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AhspCandidate } from '../api/schemas';
 import { CandidateCard } from './CandidateCard';
 
 export interface SidebarNoMatchProps {
   candidates: AhspCandidate[];
-  onManualSelect: () => void;
   onSelectCandidate: (candidate: AhspCandidate) => void;
 }
 
 export const SidebarNoMatch: React.FC<SidebarNoMatchProps> = ({
   candidates,
-  onManualSelect,
   onSelectCandidate,
 }) => {
   const [showClosest, setShowClosest] = useState(false);
@@ -23,18 +20,9 @@ export const SidebarNoMatch: React.FC<SidebarNoMatchProps> = ({
         <p className="text-sm font-semibold text-slate-800 mb-1">
           Tidak ada yang cukup cocok
         </p>
-        <p className="text-xs text-[#64748B] mb-3">
-          Kata kunci belum menghasilkan standar AHSP dengan tingkat kecocokan tinggi.
+        <p className="text-xs text-[#64748B]">
+          Kata kunci belum menghasilkan standar AHSP dengan tingkat kecocokan tinggi. Anda dapat memilih kandidat terdekat di bawah atau membuka tombol Katalog di atas.
         </p>
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={onManualSelect}
-          icon={<Edit3 className="w-3.5 h-3.5" />}
-          className="w-full"
-        >
-          Isi manual
-        </Button>
       </div>
 
       {candidates.length > 0 && (

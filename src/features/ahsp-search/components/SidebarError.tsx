@@ -4,12 +4,10 @@ import { Button } from '@/shared/components/ui/Button';
 
 export interface SidebarErrorProps {
   onRetry: () => void;
-  onManualSelect: () => void;
 }
 
 export const SidebarError: React.FC<SidebarErrorProps> = ({
   onRetry,
-  onManualSelect,
 }) => {
   return (
     <div
@@ -23,7 +21,7 @@ export const SidebarError: React.FC<SidebarErrorProps> = ({
             Tidak dapat terhubung ke server pencarian
           </div>
           <div className="text-xs text-red-600 mt-1">
-            Silakan coba kembali atau gunakan input manual untuk item ini.
+            Silakan periksa koneksi atau coba kembali beberapa saat lagi.
           </div>
         </div>
       </div>
@@ -36,14 +34,6 @@ export const SidebarError: React.FC<SidebarErrorProps> = ({
           icon={<RefreshCw className="w-3.5 h-3.5" />}
         >
           Coba lagi
-        </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={onManualSelect}
-          icon={<Edit3 className="w-3.5 h-3.5" />}
-        >
-          Isi manual
         </Button>
       </div>
     </div>

@@ -7,6 +7,7 @@ export interface InlineConfirmProps {
   confirmText?: string;
   cancelText?: string;
   triggerText?: string;
+  triggerIcon?: React.ReactNode;
   iconOnly?: boolean;
   ariaLabel?: string;
   size?: 'sm' | 'md';
@@ -18,6 +19,7 @@ export const InlineConfirm: React.FC<InlineConfirmProps> = ({
   confirmText = 'Hapus',
   cancelText = 'Batal',
   triggerText = 'Hapus',
+  triggerIcon,
   iconOnly = false,
   ariaLabel = 'Hapus',
   size = 'sm',
@@ -78,7 +80,7 @@ export const InlineConfirm: React.FC<InlineConfirmProps> = ({
         title={ariaLabel}
         className="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-slate-100 transition-colors focus:outline-none focus:ring-1 focus:ring-red-400"
       >
-        <Trash2 className="w-4 h-4" />
+        {triggerIcon || <Trash2 className="w-4 h-4" />}
       </button>
     );
   }
@@ -92,7 +94,7 @@ export const InlineConfirm: React.FC<InlineConfirmProps> = ({
         size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'
       }`}
     >
-      <Trash2 className="w-3.5 h-3.5" />
+      {triggerIcon || <Trash2 className="w-3.5 h-3.5" />}
       <span>{triggerText}</span>
     </button>
   );

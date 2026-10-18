@@ -8,6 +8,8 @@ import {
   Tag,
   Plus,
   RefreshCw,
+  RotateCcw,
+  FileText,
   AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -44,6 +46,7 @@ export const ItemDetailSidebar: React.FC<ItemDetailSidebarProps> = ({
   const fillItemFromAhsp = useProjectsStore((s) => s.fillItemFromAhsp);
   const addDraftItem = useProjectsStore((s) => s.addDraftItem);
   const updateItem = useProjectsStore((s) => s.updateItem);
+  const resetItemUraianToOriginal = useProjectsStore((s) => s.resetItemUraianToOriginal);
 
   // Detail state for coefficient breakdown
   const [detail, setDetail] = useState<AhspItemDetail | undefined>(
@@ -172,21 +175,93 @@ export const ItemDetailSidebar: React.FC<ItemDetailSidebarProps> = ({
       {/* Body Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
         {/* Item Summary Card */}
-        <div className="bg-slate-50/90 rounded-xl p-4 border border-slate-200/80 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900 leading-snug">
-              {item.uraian}
-            </h3>
-            {item.ahspId ? (
-              <Chip variant="code" className="text-xs shrink-0">
-                {item.ahspId}
-              </Chip>
-            ) : (
-              <Chip variant="badge" className="text-xs shrink-0">
-                Manual
-              </Chip>
-            )}
-          </div>
+        {(() => {
+          const isCustomizedName = Boolean(
+            item.uraianAsli &&
+            item.uraianAsli.trim().toLowerCase() !== item.uraian.trim().toLowerCase()
+          );
+
+          return (
+            <div className="bg-slate-50/90 rounded-xl p-4 border border-slate-200/80 space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {isCustomizedName && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wide">
+                        Nama Disesuaikan
+                      </span>
+                    )}
+                    {item.ahspId && (
+                      <Chip variant="code" className="text-xs shrink-0">
+                        {item.ahspId}
+                      </Chip>
+                    )}
+                  </div>
+                </div>
+
+                {/* Current Item Name in RAB */}
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    Uraian di RAB
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                    {item.uraian}
+                  </h3>
+                </div>
+
+                {/* Original AHSP Name if customized */}
+                {isCustomizedName && item.uraianAsli && (
+                  <div className="p-2.5 bg-amber-50/60 rounded-lg border border-amber-200/70 text-xs space-y-1.5">
+                    <div>
+                      <span className="text-[10px] font-semibold text-amber-800 uppercase tracking-wider block">
+                        Uraian Asli Katalog AHSP:
+                      </span>
+                      <p className="text-xs text-slate-700 italic">
+                        {item.uraianAsli}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => resetItemUraianToOriginal(projectId, categoryId, item.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 hover:text-amber-950 bg-white hover:bg-amber-100/70 px-2 py-1 rounded border border-amber-300 shadow-2xs transition-colors cursor-pointer"
+                      title="Kembalikan nama uraian ke teks asli katalog AHSP"
+                    >
+                      <RotateCcw className="w-3 h-3 text-amber-700" />
+                      <span>Kembalikan ke Nama Asli AHSP</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* AHSP Metadata Details (Divisi, Kategori, Referensi) */}
+              {detail && (
+                <div className="pt-2 border-t border-slate-200/60 space-y-1 text-xs text-slate-600">
+                  {detail.divisi && (
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">Divisi:</span>
+                      <span className="font-medium text-slate-700 text-right truncate max-w-[200px]" title={detail.divisi}>
+                        {detail.divisi}
+                      </span>
+                    </div>
+                  )}
+                  {detail.kategori && (
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">Kategori:</span>
+                      <span className="font-medium text-slate-700 text-right truncate max-w-[200px]" title={detail.kategori}>
+                        {detail.kategori}
+                      </span>
+                    </div>
+                  )}
+                  {(detail.ref_permen || detail.sumber) && (
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">Acuan Standar:</span>
+                      <span className="font-medium text-teal-700 text-right truncate max-w-[200px]">
+                        {detail.ref_permen || detail.sumber}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
 
           {/* Pricing & Volume Grid */}
           <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/60 text-xs">
@@ -228,6 +303,8 @@ export const ItemDetailSidebar: React.FC<ItemDetailSidebarProps> = ({
             </button>
           </div>
         </div>
+          );
+        })()}
 
         {/* Pricing Calculation Breakdown Section */}
         {item.ahspId && (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, HardHat } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
 import { EmptyProjects, ProjectCard, useProjectsStore } from '@/features/projects';
+import { UserMenu } from '@/features/auth';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,19 +19,20 @@ export const HomePage: React.FC = () => {
             <div className="w-9 h-9 rounded-lg bg-[#0B1B2B] flex items-center justify-center text-[#F5A623]">
               <HardHat className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              RAB Builder
-            </h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">RAB Builder</h1>
           </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => navigate('/new')}
-            icon={<Plus className="w-4 h-4" />}
-          >
-            + Proyek baru
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => navigate('/new')}
+              icon={<Plus className="w-4 h-4" />}
+            >
+              Proyek baru
+            </Button>
+            <UserMenu />
+          </div>
         </div>
       </header>
 

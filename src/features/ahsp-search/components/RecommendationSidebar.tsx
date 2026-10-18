@@ -16,7 +16,6 @@ export interface RecommendationSidebarProps {
   data: AhspSearchResponse | null;
   onRetry: () => void;
   onSelectCandidate: (candidate: AhspCandidate) => void;
-  onManualSelect: () => void;
   selectedIndex?: number;
   setSelectedIndex?: (index: number) => void;
 }
@@ -29,7 +28,6 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
   data,
   onRetry,
   onSelectCandidate,
-  onManualSelect,
   selectedIndex = 0,
   setSelectedIndex,
 }) => {
@@ -108,13 +106,12 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
         {status === 'loading' && <SidebarLoading />}
 
         {status === 'error' && (
-          <SidebarError onRetry={onRetry} onManualSelect={onManualSelect} />
+          <SidebarError onRetry={onRetry} />
         )}
 
         {status === 'success' && data && !isConfident && (
           <SidebarNoMatch
             candidates={data.hasil}
-            onManualSelect={onManualSelect}
             onSelectCandidate={onSelectCandidate}
           />
         )}
@@ -144,15 +141,8 @@ export const RecommendationSidebar: React.FC<RecommendationSidebarProps> = ({
 
       {/* Footer */}
       <div className="p-3.5 border-t border-[#E2E8F0] bg-slate-50 text-xs text-[#64748B] shrink-0">
-        <p className="mb-2 leading-relaxed">
-          Pengguna memilih sendiri. Tidak ada yang cocok?{' '}
-          <button
-            type="button"
-            onClick={onManualSelect}
-            className="font-bold text-[#0E7490] hover:underline focus:outline-none"
-          >
-            Isi manual.
-          </button>
+        <p className="leading-relaxed">
+          💡 <strong>Tips:</strong> Pilih item AHSP yang sesuai, lalu Anda dapat mengubah nama uraian dan harganya secara langsung di tabel.
         </p>
       </div>
 
